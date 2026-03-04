@@ -1,6 +1,7 @@
 package udb.connection;
 
 import udb.exception.UDBException;
+import utools.UStr;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -96,7 +97,7 @@ public final class ConnectionPool implements AutoCloseable {
     private Connection createConnection() {
         try {
             Connection conn;
-            if (username != null && !username.isEmpty()) {
+            if (!UStr.isNullOrEmpty(username)) {
                 conn = DriverManager.getConnection(url, username, password);
             } else {
                 conn = DriverManager.getConnection(url);

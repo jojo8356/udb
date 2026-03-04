@@ -2,6 +2,7 @@ package udb.codegen;
 
 import udb.parser.SchemaAST;
 import udb.parser.SchemaAST.*;
+import utools.UStr;
 
 import java.util.*;
 
@@ -42,7 +43,7 @@ public final class CodeGenerator {
         sb.append("import udb.annotation.*;\n\n");
 
         // Model annotation
-        String tableName = toSnakeCase(model.name()) + "s";
+        String tableName = UStr.toSnakeCase(model.name()) + "s";
         for (ModelAttribute attr : model.attributes()) {
             if ("map".equals(attr.name()) && !attr.args().isEmpty()) {
                 tableName = attr.args().getFirst();
@@ -71,7 +72,7 @@ public final class CodeGenerator {
         for (FieldDef field : model.fields()) {
             if (field.isList()) continue; // Skip relation lists
             String javaType = mapType(field.typeName(), field.nullable(), false);
-            String capName = capitalize(field.name());
+            String capName = UStr.capitalize(field.name());
 
             // Getter
             sb.append("\n    public ").append(javaType).append(" get").append(capName).append("() { return ").append(field.name()).append("; }");
@@ -135,7 +136,7 @@ public final class CodeGenerator {
 
         // Model accessor fields
         for (ModelDef model : ast.models()) {
-            String fieldName = Character.toLowerCase(model.name().charAt(0)) + model.name().substring(1);
+            String fieldName = UStr.uncapitalize(model.name());
             sb.append("    public final ModelAccessor<").append(model.name()).append("> ").append(fieldName).append(";\n");
         }
 
@@ -143,7 +144,7 @@ public final class CodeGenerator {
         sb.append("\n    private UDBClient(UDBConfig config) {\n");
         sb.append("        super(config);\n");
         for (ModelDef model : ast.models()) {
-            String fieldName = Character.toLowerCase(model.name().charAt(0)) + model.name().substring(1);
+            String fieldName = UStr.uncapitalize(model.name());
             sb.append("        this.").append(fieldName).append(" = model(").append(model.name()).append(".class);\n");
         }
         sb.append("    }\n");
@@ -180,23 +181,4 @@ public final class CodeGenerator {
         };
     }
 
-    // -- Utilities --
-
-    private static String toSnakeCase(String camelCase) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < camelCase.length(); i++) {
-            char c = camelCase.charAt(i);
-            if (Character.isUpperCase(c)) {
-                if (i > 0) sb.append('_');
-                sb.append(Character.toLowerCase(c));
-            } else {
-                sb.append(c);
-            }
-        }
-        return sb.toString();
-    }
-
-    private static String capitalize(String s) {
-        return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
-    }
 }

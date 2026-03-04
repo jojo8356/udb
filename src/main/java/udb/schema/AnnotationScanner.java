@@ -2,6 +2,7 @@ package udb.schema;
 
 import udb.annotation.*;
 import udb.exception.SchemaException;
+import utools.UStr;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -22,7 +23,7 @@ public final class AnnotationScanner {
         }
 
         String tableName = model.table().isEmpty()
-                ? toSnakeCase(clazz.getSimpleName()) + "s"
+                ? UStr.toSnakeCase(clazz.getSimpleName()) + "s"
                 : model.table();
 
         // Check for @MapName on class
@@ -53,7 +54,7 @@ public final class AnnotationScanner {
             if (fieldType.isAnnotationPresent(Model.class)) {
                 boolean isUnique = f.isAnnotationPresent(Unique.class);
                 RelationType relType = isUnique ? RelationType.ONE_TO_ONE : RelationType.MANY_TO_ONE;
-                String fkCol = toSnakeCase(f.getName()) + "_id";
+                String fkCol = UStr.toSnakeCase(f.getName()) + "_id";
                 relations.add(new RelationMeta(f, f.getName(), relType, fieldType, fkCol, null));
                 continue;
             }
@@ -81,7 +82,7 @@ public final class AnnotationScanner {
 
         // Column name: @MapName or auto snake_case
         MapName mapName = f.getAnnotation(MapName.class);
-        String columnName = mapName != null ? mapName.value() : toSnakeCase(name);
+        String columnName = mapName != null ? mapName.value() : UStr.toSnakeCase(name);
 
         Id id = f.getAnnotation(Id.class);
         boolean isId = id != null;
@@ -139,16 +140,6 @@ public final class AnnotationScanner {
     }
 
     public static String toSnakeCase(String camelCase) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < camelCase.length(); i++) {
-            char c = camelCase.charAt(i);
-            if (Character.isUpperCase(c)) {
-                if (i > 0) sb.append('_');
-                sb.append(Character.toLowerCase(c));
-            } else {
-                sb.append(c);
-            }
-        }
-        return sb.toString();
+        return UStr.toSnakeCase(camelCase);
     }
 }

@@ -3,6 +3,7 @@ package udb.sql;
 import udb.exception.UDBException;
 import udb.schema.FieldMeta;
 import udb.schema.ModelMeta;
+import utools.UTime;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -87,7 +88,7 @@ public final class ResultMapper {
         if (type == LocalDateTime.class) {
             String s = rs.getString(column);
             if (s == null) return null;
-            return LocalDateTime.parse(s.replace(" ", "T"));
+            return UTime.parse(s);
         }
         // LocalDate
         if (type == LocalDate.class) {

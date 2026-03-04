@@ -12,6 +12,8 @@ import udb.sql.ResultMapper;
 import udb.sql.SQLBuilder;
 import udb.sql.SQLBuilder.PreparedSQL;
 import udb.sql.SQLDialect;
+import utools.UStr;
+import utools.UTime;
 
 import java.sql.*;
 import java.time.LocalDate;
@@ -695,7 +697,7 @@ public final class ModelAccessor<T> {
             }
         }
         // Convention: sourceClassName_id → e.g. user_id
-        return AnnotationScanner.toSnakeCase(sourceClass.getSimpleName()) + "_id";
+        return UStr.toSnakeCase(sourceClass.getSimpleName()) + "_id";
     }
 
     private FieldMeta findFieldByColumn(ModelMeta meta, String columnName) {
@@ -894,7 +896,7 @@ public final class ModelAccessor<T> {
     private void addUpdatedAt(Map<String, Object> data) {
         for (FieldMeta f : meta.fields()) {
             if (f.isUpdatedAt() && !data.containsKey(f.name())) {
-                data.put(f.name(), LocalDateTime.now());
+                data.put(f.name(), UTime.now());
             }
         }
     }

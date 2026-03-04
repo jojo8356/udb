@@ -30,6 +30,11 @@
 
     <dependencies>
         <dependency>
+            <groupId>utools</groupId>
+            <artifactId>utools</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <version>5.10.2</version>

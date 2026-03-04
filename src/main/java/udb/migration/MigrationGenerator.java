@@ -2,6 +2,7 @@ package udb.migration;
 
 import udb.migration.SchemaChange.*;
 import udb.sql.SQLDialect;
+import utools.UConvert;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -68,7 +69,7 @@ public final class MigrationGenerator {
                 if ("now".equals(col.defaultValue())) {
                     sb.append(dialect.currentTimestampFunc());
                 } else if ("true".equals(col.defaultValue()) || "false".equals(col.defaultValue())) {
-                    sb.append(dialect.booleanLiteral(Boolean.parseBoolean(col.defaultValue())));
+                    sb.append(dialect.booleanLiteral(UConvert.toBool(col.defaultValue())));
                 } else {
                     sb.append("'").append(col.defaultValue()).append("'");
                 }

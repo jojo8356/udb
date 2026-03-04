@@ -8,6 +8,7 @@ import udb.query.OrderEntry;
 import udb.query.QueryBuilder;
 import udb.schema.FieldMeta;
 import udb.schema.ModelMeta;
+import utools.UConvert;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -261,7 +262,7 @@ public final class SQLBuilder {
                     if ("now".equals(f.defaultValue())) {
                         col.append(dialect.currentTimestampFunc());
                     } else if ("true".equals(f.defaultValue()) || "false".equals(f.defaultValue())) {
-                        col.append(dialect.booleanLiteral(Boolean.parseBoolean(f.defaultValue())));
+                        col.append(dialect.booleanLiteral(UConvert.toBool(f.defaultValue())));
                     } else {
                         col.append("'").append(f.defaultValue()).append("'");
                     }

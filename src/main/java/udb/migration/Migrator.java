@@ -5,8 +5,9 @@ import udb.exception.UDBException;
 import udb.schema.ModelMeta;
 import udb.sql.SQLDialect;
 
+import utools.UTime;
+
 import java.sql.*;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -62,7 +63,7 @@ public final class Migrator {
             List<String> sqlStatements = MigrationGenerator.toSQL(changes, dialect);
             StringBuilder sb = new StringBuilder();
             sb.append("-- Migration: ").append(name).append("\n");
-            sb.append("-- Generated: ").append(LocalDateTime.now()).append("\n\n");
+            sb.append("-- Generated: ").append(UTime.now()).append("\n\n");
             for (String sql : sqlStatements) {
                 sb.append(sql).append(";\n\n");
             }
@@ -190,7 +191,7 @@ public final class Migrator {
                         + dialect.quote("name") + ", " + dialect.quote("applied_at")
                         + ") VALUES (?, ?)");
         stmt.setString(1, name);
-        stmt.setString(2, LocalDateTime.now().toString());
+        stmt.setString(2, UTime.now().toString());
         stmt.executeUpdate();
         stmt.close();
     }
