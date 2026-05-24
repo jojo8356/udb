@@ -1,0 +1,432 @@
+  1. Mapping de types complet
+
+     Il faut définir clairement Java -> SQL :
+      - String
+      - int, Integer
+      - long, Long
+      - double, Double
+      - BigDecimal
+      - boolean, Boolean
+      - LocalDate
+      - LocalDateTime
+      - Instant
+      - UUID
+      - byte[]
+      - enums
+      - nullable vs non-nullable
+  2. Support des clés primaires réaliste
+
+     Tu montres @Id int id, mais il faut gérer :
+      - auto-increment ;
+      - UUID ;
+      - clé primaire manuelle ;
+      - clé primaire composite ou documenter “non supporté” ;
+      - récupération de l’ID généré après insert.
+  3. Relations explicites en plus de l’auto-détection
+
+     L’auto-détection est pratique, mais fragile. Il faut aussi permettre :
+
+     @Relation(fields = "authorId", references = "id")
+     Author author;
+
+     Sinon dès que les noms ne suivent pas exactement ta convention, ça casse.
+
+  4. Foreign keys
+
+     Si tu as relations, il faut gérer :
+      - génération SQL des FOREIGN KEY ;
+      - ON DELETE CASCADE;
+      - ON DELETE SET NULL;
+      - ON UPDATE CASCADE;
+      - activation des foreign keys SQLite.
+  5. Lazy loading ou politique claire
+
+     Tu as eager loading avec include, très bien. Mais il faut dire :
+      - pas de lazy loading ;
+      - ou lazy loading supporté ;
+      - ou relations toujours nulles sauf include.
+  6. Problème N+1
+
+     include("posts") ne doit pas faire une requête par auteur si possible. Il
+     faut :
+      - batch loading ;
+      - join loading ;
+      - ou stratégie documentée.
+  7. Pagination complète
+
+     Tu as take(10), mais il manque :
+
+     .skip(20)
+     .cursor(...)
+
+     Offset pagination pour simple usage, cursor pagination pour gros volumes.
+
+  8. Sélection de champs
+
+     Il manque l’équivalent de Prisma :
+
+     .select("id", "name", "email")
+
+     Sinon tu charges toujours tout.
+
+  9. Projection typée
+
+     Pouvoir retourner autre chose que l’entité complète :
+
+     record UserName(String name) {}
+     db.model(User.class).select(UserName.class, q -> ...)
+
+  10. Upsert
+
+  Important pour un ORM moderne :
+
+  users.upsert(
+      w -> w.field("email").eq("a@test.com"),
+      create -> ...,
+      update -> ...
+  );
+
+  11. Batch operations
+
+  Il faut :
+
+  - createMany
+  - updateMany
+  - deleteMany
+  - batch insert optimisé
+  - transaction automatique optionnelle autour du batch.
+
+  12. Count / exists
+
+  Tu montres count() dans transaction, mais il faut documenter :
+
+  users.count()
+  users.count(where)
+  users.exists(where)
+
+  13. Opérateurs de requête complets
+
+  Il faut au minimum :
+
+  - eq, ne
+  - gt, gte, lt, lte
+  - like, ilike si dialecte compatible
+  - contains, startsWith, endsWith
+  - in, notIn
+  - isNull, isNotNull
+  - between
+  - and, or, not
+
+  14. Requêtes sur relations
+
+  Pour être proche Prisma :
+
+  users.findMany(q -> q.where(w ->
+      w.relation("posts").some(p -> p.field("published").eq(true))
+  ));
+
+  Ou documenter que ce n’est pas supporté.
+
+  15. Tri sur relation ou champ imbriqué
+
+  Exemple :
+
+  posts.findMany(q -> q.orderBy(o -> o.asc("author.name")));
+
+  Migrations
+
+  16. Historique des migrations
+
+  Il faut une table interne :
+
+  _udb_migrations
+
+  avec nom, checksum, date d’application, durée, statut.
+
+  17. Checksum des migrations
+
+  Si une migration déjà appliquée est modifiée, UDB doit le détecter.
+
+  18. Rollback migration
+
+  Soit tu le supportes, soit tu documentes clairement que les migrations sont
+  forward-only.
+
+  19. Diff destructif
+
+  Le diff doit signaler :
+
+  - suppression de colonne ;
+  - changement de type ;
+  - changement null -> non-null ;
+  - suppression table ;
+  - suppression index.
+
+  Et demander confirmation en dev mode.
+
+  20. Migration data-safe
+
+  Renommer une colonne ne doit pas être interprété automatiquement comme “drop
+  old + add new” sans avertissement.
+
+  21. Seed
+
+  Très utile :
+
+  db.seed(seed -> ...)
+
+  22. Shadow database ou mode dry-run
+
+  Pour tester les migrations sans toucher la vraie DB :
+
+  migrator.dryRun(...)
+
+  SQL Dialects
+
+  23. Différences SQL documentées
+
+  SQLite, PostgreSQL, MySQL, MariaDB diffèrent sur :
+
+  - auto-increment ;
+  - RETURNING;
+  - LIMIT/OFFSET;
+  - booléens ;
+  - timestamps ;
+  - UUID ;
+  - JSON ;
+  - contraintes ;
+  - quote identifiers.
+
+  24. Quoting des noms
+
+  Il faut une abstraction :
+
+  - PostgreSQL : "users"
+  - MySQL/MariaDB : `users`
+  - SQLite : "users" ou backticks
+
+  25. Mots réservés
+
+  Si un champ s’appelle order, user, group, ça doit marcher via quoting.
+
+  26. Tests par dialecte
+
+  Il ne suffit pas de générer du SQL. Il faut tester réellement contre SQLite,
+  PostgreSQL, MySQL/MariaDB.
+
+  Transactions Et Connexions
+
+  27. Connection pool réaliste
+
+  Tu dis zéro dépendance. Donc ton pool maison doit gérer :
+
+  - max connections ;
+  - timeout ;
+  - validation ;
+  - close propre ;
+  - transactions liées à une seule connexion ;
+  - thread-safety.
+
+  28. Transactions imbriquées
+
+  Il faut décider :
+
+  - interdit ;
+  - réutilise la transaction courante ;
+  - savepoints SQL.
+
+  29. Isolation level
+
+  API utile :
+
+  db.transaction(IsolationLevel.SERIALIZABLE, tx -> ...)
+
+  30. Timeouts
+
+  Requêtes et transactions doivent pouvoir timeout.
+
+  31. Fermeture sûre
+
+  db.close() doit fermer pool, statements, result sets.
+
+  Modèle Objet
+
+  32. Constructeurs et champs privés
+
+  Tes exemples utilisent champs package-private. En vrai, beaucoup auront :
+
+  private String name;
+
+  Il faut supporter :
+
+  - champs privés via reflection ;
+  - getters/setters ;
+  - records Java ;
+  - classes immutables ou documenter non supporté.
+
+  33. Records Java
+
+  Java 21 pousse bien les records :
+
+  public record User(int id, String name) {}
+
+  Supporter ça serait un vrai plus.
+
+  34. Annotations sur getters
+
+  Certains préfèrent :
+
+  @Id
+  public int getId() { ... }
+
+  35. Valeurs par défaut côté Java vs SQL
+
+  @Default("USER") : est-ce appliqué en Java, SQL, ou les deux ?
+
+  36. @CreatedAt
+
+  Tu as @UpdatedAt, il manque :
+
+  @CreatedAt
+
+  37. Optimistic locking
+
+  Très utile :
+
+  @Version int version;
+
+  Empêche d’écraser une modification concurrente.
+
+  Schema DSL / Codegen
+
+  38. Client typé réel
+
+  Le DSL promet du typage. Il faut générer une API du genre :
+
+  db.user().findMany(q -> q.where(UserFields.age.gte(18)));
+
+  Sinon le codegen apporte peu.
+
+  39. Génération incremental
+
+  Ne pas réécrire tous les fichiers si rien n’a changé.
+
+  40. Protection du code généré
+
+  Mettre un header :
+
+  // Generated by UDB. Do not edit.
+
+  41. Formatage du code généré
+
+  Sans dépendance, tu peux générer proprement, mais il faut garantir un style
+  stable.
+
+  42. Validation du schema.udb
+
+  Erreurs précises :
+
+  - ligne/colonne ;
+  - modèle inconnu ;
+  - relation impossible ;
+  - type non supporté ;
+  - attribut invalide.
+
+  43. CLI
+
+  Pour migrations/codegen, il manque probablement :
+
+  udb generate
+  udb migrate dev
+  udb migrate apply
+  udb push
+  udb status
+
+  Sans CLI, l’expérience Prisma-like est incomplète.
+
+  Sécurité
+
+  44. Paramétrage partout
+
+  Le query builder ne doit jamais concaténer des valeurs utilisateur dans le
+  SQL.
+
+  45. Validation des noms SQL
+
+  Les noms de tables/champs ne peuvent pas être des paramètres JDBC. Il faut les
+  valider/quotter strictement.
+
+  46. Raw SQL clairement dangereux
+
+  raw() doit paramétrer les valeurs, mais documenter que le SQL lui-même est
+  trusted.
+
+  Erreurs Et Observabilité
+
+  47. Exceptions plus précises
+
+  Tu dis 5 exception types. Il en faudra probablement :
+
+  - UDBException
+  - ConnectionException
+  - QueryException
+  - MappingException
+  - MigrationException
+  - SchemaParseException
+  - ConstraintViolationException
+  - TransactionException
+
+  48. Logging optionnel
+
+  Sans dépendance :
+
+  - java.util.logging
+  - ou callback :
+
+  db.onQuery((sql, params, duration) -> ...)
+
+  49. Debug SQL
+
+  Très important :
+
+  db.config().logSql(true)
+
+  50. Explain
+
+  Pour debug performance :
+
+  db.model(User.class).explain(q -> ...)
+
+  Documentation Critique
+
+  51. Dire ce que UDB n’est pas
+
+  Il faut être clair :
+
+  - pas Hibernate ;
+  - pas JPA ;
+  - pas Prisma complet ;
+  - pas de lazy magic si non supporté ;
+  - drivers JDBC fournis par l’utilisateur.
+
+  52. Matrice de compatibilité
+
+  Tableau par dialecte :
+
+  - SQLite OK
+  - PostgreSQL OK
+  - MySQL OK
+  - MariaDB OK
+  - features partielles.
+
+  53. Exemples complets
+
+  Il faut montrer :
+
+  - modèle simple ;
+  - relations ;
+  - migration ;
+  - transaction ;
+  - raw SQL ;
+  - schema DSL ;
+  - code généré.
